@@ -1,0 +1,9 @@
+free-elevenlabs
+Copyright 2026 Free ElevenLabs Maintainers
+https://github.com/free-elevenlabs/free-elevenlabs
+
+Independent open-source project. Not affiliated with or endorsed by
+ElevenLabs. ElevenLabs is a trademark of ElevenLabs, Inc. This project
+routes text-to-speech requests to free tiers and local models operated
+by third parties (Google, Microsoft, and open-source model authors);
+all provider trademarks belong to their respective owners.

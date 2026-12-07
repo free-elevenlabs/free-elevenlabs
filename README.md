@@ -133,16 +133,75 @@ routing, or pin a provider (`google`, `azure`, `edge`, `kokoro`, `piper`). `GET 
 returns the unified catalog; `GET /health` returns provider health + quota; `GET /` is a status page
 with live quota bars.
 
+## 🎬 Narrate a video
+
+Built for faceless-video and AI-video workflows: turn a script into one MP3 per scene plus a
+combined subtitle track timed to the real audio.
+
+```bash
+free-elevenlabs narrate script.txt --out-dir scenes/
+```
+
+```
+scene   chars  provider   duration  file
+    1     117  edge           8.7s  001.mp3
+    2     219  edge          14.7s  002.mp3
+    3     198  edge          15.5s  003.mp3
+    4     143  edge          11.3s  004.mp3
+4 scenes, 50.2s total, timings: provider_exact -> scenes/
+```
+
+Scenes split on blank lines, or explicitly with `[scene]` / `[scene: title]` markers.
+`scenes/narration.srt` offsets every cue across scenes by each scene's real duration:
+
+```
+1
+00:00:00,100 --> 00:00:04,162
+Most AI video tools charge you per minute of voiceover.
+
+2
+00:00:04,162 --> 00:00:08,600
+This one costs zero dollars, and it runs on your own machine.
+```
+
+Mux it onto your visuals:
+
+```bash
+cd scenes && printf "file '%s'\n" 0*.mp3 > list.txt
+ffmpeg -f concat -safe 0 -i list.txt -c copy narration.mp3
+ffmpeg -i slides.mp4 -i narration.mp3 -i narration.srt -c:v copy -c:a aac -c:s mov_text -shortest video.mp4
+```
+
+Single lines work too — subtitles for any `say`, and subtitle formats on the HTTP API:
+
+```bash
+free-elevenlabs say "Subtitles make narration work." -o line.mp3 --subtitles line.srt
+curl -s localhost:8790/v1/audio/speech -H 'Content-Type: application/json' \
+  -d '{"input":"Timed captions, free.","voice":"alloy","response_format":"vtt"}'
+# or "timestamps": true for JSON segments + base64 audio in one call
+```
+
+**Timing honesty:** Edge-TTS reports real sentence boundaries, so its timings are labeled
+`provider_exact`. Other providers don't expose boundaries over their free APIs, so their cues are
+allocated proportionally across sentences using the audio's real probed duration and labeled
+`estimated` (CLI output, `X-FreeElevenLabs-Timing-Source` header, MCP metadata). Estimated cues
+track speech closely but are not frame-exact — the label tells you which you got. A runnable
+end-to-end example lives in [examples/video_narration](examples/video_narration/narrate.py).
+
 ## 🤖 MCP server for agents
 
 ```bash
 uv tool install "free-elevenlabs[mcp] @ git+https://github.com/free-elevenlabs/free-elevenlabs"
-free-elevenlabs mcp    # stdio MCP server: speak, list_voices, quota_status
+free-elevenlabs mcp    # stdio MCP server: speak, narrate, list_voices, quota_status
 ```
 
 [![free-elevenlabs/free-elevenlabs MCP server](https://glama.ai/mcp/servers/free-elevenlabs/free-elevenlabs/badges/score.svg)](https://glama.ai/mcp/servers/free-elevenlabs/free-elevenlabs)
 
 Browse this server's tools and quality score on its [Glama listing](https://glama.ai/mcp/servers/free-elevenlabs/free-elevenlabs), or test it online with the [MCP Inspector](https://glama.ai/mcp/inspector) before installing.
+
+The MCP `narrate` tool turns a script into per-scene base64 MP3s plus a combined SRT/VTT, so an
+agent can produce a full video voiceover in one call; `speak` accepts `subtitles: true` for
+timed segments on single lines.
 
 ## 🖥️ Local voices (unlimited, offline)
 

@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.2.0 — 2026-12-08
+
+Video narration release: timed captions and batch scene narration for
+faceless-video and AI-video workflows.
+
+- Batch narration: `free-elevenlabs narrate script.txt --out-dir scenes/` splits a script into
+  scenes (blank lines or `[scene]` markers), writes one numbered MP3 per scene, and emits a
+  combined `narration.srt` offset across scenes by real audio durations, with a summary table.
+- Subtitles everywhere: `say --subtitles out.srt|.vtt`; HTTP `response_format: "srt"|"vtt"`
+  returns the subtitle file; `"timestamps": true` returns JSON segments + base64 audio.
+- Timing honesty: Edge-TTS sentence boundaries are provider-exact; other providers get
+  proportionally allocated cues over the real probed duration, labeled `estimated` in CLI
+  output, the `X-FreeElevenLabs-Timing-Source` header, and MCP metadata.
+- MCP: new `narrate` tool (script → scene MP3s + SRT/VTT); `speak` gains a `subtitles` option.
+- Example: `examples/video_narration/` — script to scenes + SRT with the ffmpeg mux commands.
+- Audio duration probing (MP3 frame-wise, WAV exact) underpins scene offsets; existing audio
+  behavior and quota hard-stops unchanged.
+
 ## 0.1.0 — 2026-12-08
 
 Initial release.

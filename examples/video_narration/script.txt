@@ -1,0 +1,11 @@
+[scene: hook]
+Most AI video tools charge you per minute of voiceover. This one costs zero dollars, and it runs on your own machine.
+
+[scene: the math]
+Google publishes a million free neural characters every month. Azure adds half a million more. Add the standard voices and you get five and a half million characters, about one hundred and twenty two hours of narration.
+
+[scene: the catch]
+The catch is fragmentation. Five providers, five APIs, five quota systems. Free ElevenLabs puts one OpenAI-compatible endpoint in front of all of it, and hard-stops before any provider can bill you.
+
+[scene: outro]
+Every scene you just heard was synthesized scene by scene, with subtitles timed to the real audio. Your keys, your quotas, your video. Ship it.

@@ -38,11 +38,14 @@ _CURATED: list[tuple[str, str, str, str]] = [
     ("pf_dora", "pt-BR", "female", "Dora"),
 ]
 
+# espeak-ng language codes are not BCP-47: Mandarin is "cmn" ("zh" is
+# rejected) and French needs "fr-fr" (bare "fr" is rejected). Every value
+# must stay in espeak-ng's supported set; see regression 001.
 _LANG_MAP: dict[str, str] = {
     "en-US": "en-us",
     "en-GB": "en-gb",
     "ja-JP": "ja",
-    "zh-CN": "zh",
+    "zh-CN": "cmn",
     "es-ES": "es",
     "fr-FR": "fr-fr",
     "hi-IN": "hi",

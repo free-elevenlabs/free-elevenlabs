@@ -34,6 +34,7 @@ from free_elevenlabs.config import Settings
 from free_elevenlabs.models import AudioFormat
 from free_elevenlabs.providers.base import ProviderRejected
 from free_elevenlabs.router import Router, RouterError
+from free_elevenlabs.subtitles import format_srt, format_vtt
 
 _SSML_MARKERS = re.compile(
     r"<\s*(speak|voice|prosody|audio|break|emphasis|say-as|phoneme|sub)\b", re.IGNORECASE
@@ -52,8 +53,13 @@ class SpeechRequest(BaseModel):
     model: str = "tts-1"
     input: str = Field(min_length=1)
     voice: str = "alloy"
+    # Audio formats (mp3/wav/opus/flac/pcm) or subtitle formats
+    # (srt/vtt: returns the subtitle file instead of audio).
     response_format: str = "mp3"
     speed: float = 1.0
+    # When true, returns JSON with timed segments + base64 audio
+    # instead of raw audio (takes precedence over srt/vtt).
+    timestamps: bool = False
 
 
 def create_app(settings: Settings, router: Router) -> FastAPI:
@@ -74,13 +80,18 @@ def create_app(settings: Settings, router: Router) -> FastAPI:
                 status_code=413,
                 detail=f"input exceeds {settings.max_input_chars} characters",
             )
-        try:
-            audio_format = AudioFormat(body.response_format.lower())
-        except ValueError:
-            raise HTTPException(
-                status_code=400,
-                detail=f"unsupported response_format: {body.response_format}",
-            ) from None
+        subtitle_format = body.response_format.lower()
+        if subtitle_format in ("srt", "vtt"):
+            audio_format = AudioFormat.MP3
+        else:
+            subtitle_format = ""
+            try:
+                audio_format = AudioFormat(body.response_format.lower())
+            except ValueError:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"unsupported response_format: {body.response_format}",
+                ) from None
         voice = router.catalog.resolve(body.voice)
         if voice is None:
             raise HTTPException(status_code=400, detail=f"unknown voice: {body.voice}")
@@ -108,9 +119,16 @@ def create_app(settings: Settings, router: Router) -> FastAPI:
             raise HTTPException(status_code=400, detail="input contains no speakable text")
         speed = max(0.25, min(4.0, body.speed))
         try:
-            result = await router.synthesize(
-                text, voice, audio_format=audio_format, speed=speed, pinned_provider=pinned
-            )
+            if subtitle_format or body.timestamps:
+                timed = await router.synthesize_timed(
+                    text, voice, audio_format=audio_format, speed=speed, pinned_provider=pinned
+                )
+                result = timed.result
+            else:
+                result = await router.synthesize(
+                    text, voice, audio_format=audio_format, speed=speed, pinned_provider=pinned
+                )
+                timed = None
         except ProviderRejected as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         except RouterError as exc:
@@ -125,6 +143,45 @@ def create_app(settings: Settings, router: Router) -> FastAPI:
         }
         if result.fell_back_from:
             headers["X-FreeElevenLabs-Fell-Back-From"] = ",".join(result.fell_back_from)
+        if timed is not None:
+            headers["X-FreeElevenLabs-Timing-Source"] = timed.timing_source.value
+            headers["X-FreeElevenLabs-Duration"] = f"{timed.duration_seconds:.3f}"
+        if body.timestamps and timed is not None:
+            import base64
+
+            return JSONResponse(
+                content={
+                    "audio_base64": base64.b64encode(result.audio).decode("ascii"),
+                    "format": result.audio_format.value,
+                    "provider": result.provider,
+                    "voice": result.voice_id,
+                    "commercial_rights": result.commercial_rights.value,
+                    "chars_billed": result.chars_billed,
+                    "duration_seconds": round(timed.duration_seconds, 3),
+                    "timing_source": timed.timing_source.value,
+                    "segments": [
+                        {
+                            "start": round(seg.start, 3),
+                            "end": round(seg.end, 3),
+                            "text": seg.text,
+                        }
+                        for seg in timed.segments
+                    ],
+                },
+                headers=headers,
+            )
+        if subtitle_format and timed is not None:
+            if subtitle_format == "vtt":
+                return Response(
+                    content=format_vtt(list(timed.segments)),
+                    media_type="text/vtt",
+                    headers=headers,
+                )
+            return Response(
+                content=format_srt(list(timed.segments)),
+                media_type="application/x-subrip",
+                headers=headers,
+            )
         return Response(content=result.audio, media_type=audio_format.media_type, headers=headers)
 
     @app.get("/v1/audio/voices", dependencies=[Depends(require_auth)])

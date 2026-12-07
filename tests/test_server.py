@@ -184,6 +184,68 @@ def test_speed_clamped(tmp_path: Path) -> None:
     assert response.status_code == 200
 
 
+def test_speech_srt_response_format(tmp_path: Path) -> None:
+    client = _make_client(tmp_path)
+    response = client.post(
+        "/v1/audio/speech",
+        json={
+            "model": "tts-1",
+            "input": "Hello world. Second sentence here.",
+            "voice": "alloy",
+            "response_format": "srt",
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("application/x-subrip")
+    assert response.headers["x-freeelevenlabs-timing-source"] == "estimated"
+    assert response.text.startswith("1\n00:00:00,000 --> ")
+    assert "Hello world." in response.text
+    assert "Second sentence here." in response.text
+
+
+def test_speech_vtt_response_format(tmp_path: Path) -> None:
+    client = _make_client(tmp_path)
+    response = client.post(
+        "/v1/audio/speech",
+        json={"model": "tts-1", "input": "Hi there.", "voice": "alloy", "response_format": "vtt"},
+    )
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/vtt")
+    assert response.text.startswith("WEBVTT\n\n00:00:00.000 --> ")
+
+
+def test_speech_timestamps_json(tmp_path: Path) -> None:
+    client = _make_client(tmp_path)
+    response = client.post(
+        "/v1/audio/speech",
+        json={
+            "model": "tts-1",
+            "input": "One. Two.",
+            "voice": "alloy",
+            "timestamps": True,
+        },
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["timing_source"] == "estimated"
+    assert body["audio_base64"]
+    segments = body["segments"]
+    assert [s["text"] for s in segments] == ["One.", "Two."]
+    assert segments[0]["start"] == 0.0
+    assert segments[-1]["end"] == body["duration_seconds"]
+
+
+def test_speech_audio_behavior_unchanged(tmp_path: Path) -> None:
+    client = _make_client(tmp_path)
+    response = client.post(
+        "/v1/audio/speech",
+        json={"model": "tts-1", "input": "plain audio", "voice": "alloy"},
+    )
+    assert response.status_code == 200
+    assert response.content.startswith(b"FAKE-AUDIO:")
+    assert "x-freeelevenlabs-timing-source" not in response.headers
+
+
 @pytest.mark.parametrize("path", ["/v1/audio/speech", "/v1/audio/voices", "/v1/models"])
 def test_auth_covers_all_v1(tmp_path: Path, path: str) -> None:
     client = _make_client(tmp_path, api_key="k")

@@ -66,6 +66,8 @@ export AZURE_SPEECH_REGION=eastus
 
 ## 🔊 Hear it
 
+**[🎧 Listen to all 52 voices in your browser](https://huggingface.co/spaces/Meiten-kun/free-elevenlabs)** — no install, pick a voice and press play.
+
 Same sentence, four free supplies — click to play:
 
 | Voice | Provider | Rights | Sample |

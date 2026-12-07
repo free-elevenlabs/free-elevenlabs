@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Protocol, runtime_checkable
 
-from free_elevenlabs.models import AudioFormat, SynthesisRequest, Voice
+from free_elevenlabs.models import AudioFormat, SynthesisRequest, TimedSegment, Voice
 
 
 class ProviderError(Exception):
@@ -74,4 +74,20 @@ class Provider(Protocol):
 
     async def health(self) -> tuple[bool, str]:
         """(reachable, detail) probe; must not consume quota."""
+        ...
+
+
+@runtime_checkable
+class TimedProvider(Protocol):
+    """Optional extension: providers that report real sentence boundaries.
+
+    Implementations return (audio, segments) where segment times are
+    seconds from the start of the returned audio. The router labels
+    these PROVIDER_EXACT; providers without this method get estimated
+    timings from the router.
+    """
+
+    async def synthesize_timed(
+        self, request: SynthesisRequest
+    ) -> tuple[bytes, list[TimedSegment]]:
         ...

@@ -83,6 +83,33 @@ class SynthesisResult:
     fell_back_from: tuple[str, ...] = field(default_factory=tuple)
 
 
+class TimingSource(str, Enum):
+    """Where subtitle timings came from. Estimated timings must never be
+    presented as provider-exact."""
+
+    PROVIDER_EXACT = "provider_exact"
+    ESTIMATED = "estimated"
+
+
+@dataclass(frozen=True)
+class TimedSegment:
+    """One subtitle cue: [start, end) seconds of audio plus its text."""
+
+    start: float
+    end: float
+    text: str
+
+
+@dataclass(frozen=True)
+class TimedSynthesis:
+    """A synthesis result with subtitle segments and real duration."""
+
+    result: SynthesisResult
+    segments: tuple[TimedSegment, ...]
+    timing_source: TimingSource
+    duration_seconds: float
+
+
 @dataclass(frozen=True)
 class ProviderHealth:
     provider: str

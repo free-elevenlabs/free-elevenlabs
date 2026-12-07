@@ -167,3 +167,88 @@ def ensure_format(audio: bytes, source: AudioFormat, target: AudioFormat) -> byt
     if source is AudioFormat.WAV and target is AudioFormat.PCM:
         return wav_to_pcm(audio)
     return convert_with_ffmpeg(audio, source, target)
+
+
+# MPEG audio frame tables (Layer III only — every provider here emits
+# Layer III MP3). Index 0 and 15 are invalid bitrate indexes.
+_MP3_BITRATES_V1 = (0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 0)
+_MP3_BITRATES_V2 = (0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160, 0)
+_MP3_SAMPLE_RATES = {
+    3: (44100, 48000, 32000, 0),  # MPEG-1
+    2: (22050, 24000, 16000, 0),  # MPEG-2
+    0: (11025, 12000, 8000, 0),  # MPEG-2.5
+}
+
+
+def _mp3_duration_seconds(audio: bytes) -> float | None:
+    """Sum MP3 frame durations; None when no valid frames are found."""
+    pos = 0
+    if audio[:3] == b"ID3" and len(audio) >= 10:
+        size = (
+            (audio[6] & 0x7F) << 21
+            | (audio[7] & 0x7F) << 14
+            | (audio[8] & 0x7F) << 7
+            | (audio[9] & 0x7F)
+        )
+        pos = 10 + size
+    total_samples = 0
+    sample_rate = 0
+    frames = 0
+    while pos + 4 <= len(audio):
+        if audio[pos] != 0xFF or (audio[pos + 1] & 0xE0) != 0xE0:
+            pos += 1
+            continue
+        version = (audio[pos + 1] >> 3) & 0x03
+        layer = (audio[pos + 1] >> 1) & 0x03
+        if version == 1 or layer != 1:  # reserved version / not Layer III
+            pos += 1
+            continue
+        bitrate_index = (audio[pos + 2] >> 4) & 0x0F
+        rate_index = (audio[pos + 2] >> 2) & 0x03
+        padding = (audio[pos + 2] >> 1) & 0x01
+        bitrates = _MP3_BITRATES_V1 if version == 3 else _MP3_BITRATES_V2
+        bitrate_kbps = bitrates[bitrate_index]
+        rate = _MP3_SAMPLE_RATES[version][rate_index]
+        if bitrate_kbps == 0 or rate == 0:
+            pos += 1
+            continue
+        if version == 3:
+            frame_length = (144 * bitrate_kbps * 1000) // rate + padding
+            samples = 1152
+        else:
+            frame_length = (72 * bitrate_kbps * 1000) // rate + padding
+            samples = 576
+        if frame_length < 4:
+            pos += 1
+            continue
+        total_samples += samples
+        sample_rate = rate
+        frames += 1
+        pos += frame_length
+    if frames == 0 or sample_rate == 0:
+        return None
+    return total_samples / sample_rate
+
+
+def probe_duration_seconds(audio: bytes, audio_format: AudioFormat) -> float | None:
+    """Real duration of encoded audio, or None when it cannot be probed.
+
+    WAV is exact via the stdlib wave module; MP3 is summed frame-wise.
+    Other formats return None and callers fall back to estimation.
+    """
+    if not audio:
+        return None
+    if audio_format is AudioFormat.WAV:
+        import wave
+
+        try:
+            with wave.open(BytesIO(audio), "rb") as reader:
+                rate = reader.getframerate()
+                if rate <= 0:
+                    return None
+                return reader.getnframes() / rate
+        except (wave.Error, EOFError):
+            return None
+    if audio_format is AudioFormat.MP3:
+        return _mp3_duration_seconds(audio)
+    return None

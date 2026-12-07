@@ -16,13 +16,25 @@ from __future__ import annotations
 
 import time
 
+from collections.abc import Awaitable, Callable
+
+from free_elevenlabs.audio import probe_duration_seconds
 from free_elevenlabs.catalog import VoiceCatalog
 from free_elevenlabs.models import (
     AudioFormat,
     ProviderHealth,
     SynthesisRequest,
     SynthesisResult,
+    TimedSegment,
+    TimedSynthesis,
+    TimingSource,
     Voice,
+)
+from free_elevenlabs.subtitles import (
+    allocate_timings,
+    estimate_duration_seconds,
+    normalize_segments,
+    split_sentences,
 )
 from free_elevenlabs.providers.base import (
     Provider,
@@ -78,14 +90,23 @@ class Router:
                 tried.add(fallback.provider)
         return chain
 
-    async def synthesize(
+    async def _run_chain(
         self,
         text: str,
         voice: Voice,
-        audio_format: AudioFormat = AudioFormat.MP3,
-        speed: float = 1.0,
-        pinned_provider: str | None = None,
-    ) -> SynthesisResult:
+        audio_format: AudioFormat,
+        speed: float,
+        pinned_provider: str | None,
+        synth: Callable[
+            [Provider, SynthesisRequest],
+            Awaitable[tuple[bytes, tuple[TimedSegment, ...] | None, TimingSource]],
+        ],
+    ) -> tuple[SynthesisResult, tuple[TimedSegment, ...] | None, TimingSource]:
+        """Failover chain shared by synthesize() and synthesize_timed().
+
+        Quota reservation/refund semantics are identical on both paths;
+        only the per-provider synthesis call differs.
+        """
         failures: list[str] = []
         fell_back_from: list[str] = []
         chars = len(text)
@@ -105,7 +126,7 @@ class Router:
             )
             started = time.perf_counter()
             try:
-                audio = await provider.synthesize(request)
+                audio, segments, source = await synth(provider, request)
             except ProviderRejected:
                 self._ledger.refund(bucket, chars)
                 raise
@@ -115,7 +136,7 @@ class Router:
                 fell_back_from.append(provider.name)
                 continue
             latency_ms = (time.perf_counter() - started) * 1000.0
-            return SynthesisResult(
+            result = SynthesisResult(
                 audio=audio,
                 audio_format=audio_format,
                 provider=provider.name,
@@ -125,7 +146,76 @@ class Router:
                 latency_ms=latency_ms,
                 fell_back_from=tuple(fell_back_from),
             )
+            return result, segments, source
         raise RouterError(failures)
+
+    async def synthesize(
+        self,
+        text: str,
+        voice: Voice,
+        audio_format: AudioFormat = AudioFormat.MP3,
+        speed: float = 1.0,
+        pinned_provider: str | None = None,
+    ) -> SynthesisResult:
+        async def plain(
+            provider: Provider, request: SynthesisRequest
+        ) -> tuple[bytes, tuple[TimedSegment, ...] | None, TimingSource]:
+            return await provider.synthesize(request), None, TimingSource.ESTIMATED
+
+        result, _segments, _source = await self._run_chain(
+            text, voice, audio_format, speed, pinned_provider, plain
+        )
+        return result
+
+    async def synthesize_timed(
+        self,
+        text: str,
+        voice: Voice,
+        audio_format: AudioFormat = AudioFormat.MP3,
+        speed: float = 1.0,
+        pinned_provider: str | None = None,
+    ) -> TimedSynthesis:
+        """Synthesize with subtitle segments.
+
+        Providers exposing synthesize_timed (Edge sentence boundaries)
+        yield PROVIDER_EXACT segments. Everyone else gets ESTIMATED
+        segments: sentences allocated proportionally over the audio's
+        real probed duration.
+        """
+
+        async def timed(
+            provider: Provider, request: SynthesisRequest
+        ) -> tuple[bytes, tuple[TimedSegment, ...] | None, TimingSource]:
+            timed_fn = getattr(provider, "synthesize_timed", None)
+            if timed_fn is not None:
+                audio, segments = await timed_fn(request)
+                return audio, tuple(segments), TimingSource.PROVIDER_EXACT
+            return await provider.synthesize(request), None, TimingSource.ESTIMATED
+
+        result, segments, source = await self._run_chain(
+            text, voice, audio_format, speed, pinned_provider, timed
+        )
+        duration = probe_duration_seconds(result.audio, result.audio_format)
+        if segments:
+            normalized = tuple(normalize_segments(list(segments)))
+            last_end = normalized[-1].end
+            if duration is None or duration < last_end:
+                duration = last_end
+            return TimedSynthesis(
+                result=result,
+                segments=normalized,
+                timing_source=source,
+                duration_seconds=duration,
+            )
+        if duration is None:
+            duration = estimate_duration_seconds(text, speed)
+        allocated = allocate_timings(split_sentences(text), duration)
+        return TimedSynthesis(
+            result=result,
+            segments=tuple(allocated),
+            timing_source=TimingSource.ESTIMATED,
+            duration_seconds=duration,
+        )
 
     async def health(self) -> list[ProviderHealth]:
         result: list[ProviderHealth] = []

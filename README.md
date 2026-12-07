@@ -138,11 +138,11 @@ with live quota bars.
 ```bash
 uv tool install "free-elevenlabs[mcp] @ git+https://github.com/free-elevenlabs/free-elevenlabs"
 free-elevenlabs mcp    # stdio MCP server: speak, list_voices, quota_status
+```
 
 [![free-elevenlabs/free-elevenlabs MCP server](https://glama.ai/mcp/servers/free-elevenlabs/free-elevenlabs/badges/score.svg)](https://glama.ai/mcp/servers/free-elevenlabs/free-elevenlabs)
 
 Browse this server's tools and quality score on its [Glama listing](https://glama.ai/mcp/servers/free-elevenlabs/free-elevenlabs), or test it online with the [MCP Inspector](https://glama.ai/mcp/inspector) before installing.
-```
 
 ## 🖥️ Local voices (unlimited, offline)
 

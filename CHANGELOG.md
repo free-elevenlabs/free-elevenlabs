@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.1 — 2026-12-08
+
+Bug-fix release.
+
+- Fix the Mandarin Kokoro voice (`kokoro:zf_xiaobei`), which could never synthesize
+  when pinned: the provider mapped zh-CN to the espeak code `zh`, which espeak-ng
+  rejects; Mandarin is `cmn`. Router failover masked the failure, so the catalog
+  advertised a voice that always errored when selected directly. Every catalog
+  language is now pinned to an espeak-supported code by regression test 001.
+
 ## 0.2.0 — 2026-12-08
 
 Video narration release: timed captions and batch scene narration for

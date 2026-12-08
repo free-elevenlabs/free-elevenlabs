@@ -2,9 +2,13 @@
 
 Free allowance (published; verified 2026-12-08 against
 azure.microsoft.com/pricing/details/speech): F0 tier includes 500,000
-neural characters/month. Azure neural voices may be used commercially;
-Microsoft requires disclosure that voices are synthetic in some contexts,
-hence ALLOWED_WITH_DISCLOSURE.
+neural characters/month. Commercial rights: Microsoft's Product Terms
+grant commercial use of prebuilt neural voice output to paid-tier (S0)
+customers only ("For Customers of the paid tier TTS Service only..."),
+so F0 free-tier output carries no express commercial-use permission —
+hence PAID_TIER_ONLY. Past the F0 allowance Azure rejects/throttles
+requests (HTTP 429) rather than billing; the router's hard stop still
+applies so failover stays predictable.
 """
 
 from __future__ import annotations
@@ -83,9 +87,9 @@ class AzureProvider:
                 language=language,
                 gender=gender,
                 name=f"{voice} (Azure)",
-                commercial_rights=CommercialRights.ALLOWED_WITH_DISCLOSURE,
+                commercial_rights=CommercialRights.PAID_TIER_ONLY,
                 quality_tier=1,
-                description="Azure neural voice; commercial use allowed, synthetic-voice disclosure required by Microsoft terms.",
+                description="Azure neural voice; Microsoft grants commercial use of prebuilt neural output to paid-tier (S0) customers only — F0 free-tier output has no express commercial-use permission.",
             )
             for voice, language, gender in _CURATED
         ]

@@ -97,7 +97,8 @@ Studio each carry their own additional 1M allowance (listed, not counted).
 For scale: ElevenLabs' paid Creator plan is 100,000 characters/month. The free supply above is
 **55× that** — before counting the unlimited local tier.
 
-**The hard stop.** Google and Azure charge automatically past their free allowances. Free ElevenLabs
+**The hard stop.** Google bills automatically past its free allowance; Azure's F0 tier instead
+rejects requests past its allowance (and bills on the paid S0 tier). Either way, Free ElevenLabs
 keeps a monthly quota ledger per provider and *never sends a request that would cross the free
 limit* — it fails over to the next provider instead. Your bill stays $0 by construction, not by hope.
 
@@ -106,7 +107,7 @@ limit* — it fails over to the next provider instead. Your bill stays $0 by con
 | | ElevenLabs Free | ElevenLabs Creator ($22/mo) | **Free ElevenLabs** |
 |---|---|---|---|
 | Characters/month | 10,000 credits (~10 min) | 100,000 | **5,500,000 + unlimited local** |
-| Commercial use | ❌ forbidden | ✅ | ✅ on Google/Azure/local tiers (labeled per response) |
+| Commercial use | ❌ forbidden | ✅ | ✅ on Google/local tiers; Azure F0 output is paid-tier-only (labeled per response) |
 | Attribution required | ✅ "elevenlabs.io" in title | — | ❌ |
 | API access | limited | ✅ | ✅ OpenAI-compatible |
 | Voice cloning | ❌ | ✅ | ❌ (deliberately — see below) |
@@ -223,7 +224,8 @@ Kokoro-82M (Apache-2.0) and Piper voices download once, then synthesize offline 
   a supported Microsoft API; commercial rights are unclear, responses say so, and the router treats
   it as one adapter among many — if it disappears, nothing else breaks.
 - **Rights differ per provider** and are labeled, never hidden: Google (commercial OK), Azure
-  (commercial OK with synthetic-voice disclosure), Kokoro (Apache-2.0), Piper (per-voice license,
+  (paid-tier-only: Microsoft grants commercial use of neural output to S0 customers, not F0),
+  Kokoro (Apache-2.0), Piper (per-voice license,
   mostly CC0), Edge (unofficial/unclear). Full table: [docs/commercial-rights.md](docs/commercial-rights.md).
 - **No voice cloning.** Cloning real people's voices is a legal minefield; v0.1 ships without it.
 - **Security defaults:** binds `127.0.0.1` only; any non-loopback bind requires

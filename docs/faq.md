@@ -17,7 +17,9 @@ top of that. Sources are linked in the README's math table.
 
 ## Will Google or Azure bill me?
 
-Not through this router. Both charge automatically past their free allowances, so Free ElevenLabs
+Not through this router. Google bills automatically past its free allowance; Azure's F0 tier
+rejects requests past its allowance rather than billing (paid S0 bills per character). Either
+way, Free ElevenLabs
 keeps a monthly quota ledger and never sends a request that would cross the free limit — it fails
 over to another provider instead. The ledger is a local JSON file
 (`~/.local/share/free-elevenlabs/quota.json`); `free-elevenlabs status` shows exactly what remains.
@@ -30,8 +32,10 @@ neural tiers. Setup takes ~5 minutes per provider: see [providers.md](providers.
 
 ## Can I use the audio commercially?
 
-On the Google, Azure, Kokoro, and Piper (CC0 voices) tiers: yes, with Azure requiring
-synthetic-voice disclosure in relevant contexts. Edge-TTS output is labeled `unofficial_unclear`.
+On the Google, Kokoro, and Piper (CC0 voices) tiers: yes. Azure is labeled `paid_tier_only`:
+Microsoft grants commercial use of prebuilt neural output to paid-tier (S0) customers only, so
+F0 free-tier audio carries no express commercial-use permission — generate final commercial
+audio on S0 or pin a commercial-cleared tier. Edge-TTS output is labeled `unofficial_unclear`.
 Every response carries its rights label; see [commercial-rights.md](commercial-rights.md).
 
 ## Does it work with the OpenAI SDK?

@@ -15,7 +15,7 @@ class CommercialRights(str, Enum):
     """Commercial-use status of audio produced by a provider/voice."""
 
     ALLOWED = "allowed"
-    ALLOWED_WITH_DISCLOSURE = "allowed_with_disclosure"
+    PAID_TIER_ONLY = "paid_tier_only"
     NON_COMMERCIAL = "non_commercial"
     UNOFFICIAL_UNCLEAR = "unofficial_unclear"
     PER_VOICE_LICENSE = "per_voice_license"

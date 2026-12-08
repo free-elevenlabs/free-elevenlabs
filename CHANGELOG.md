@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.2.2 — 2026-12-08
+
+Rights-label correction release. A provider-terms re-check found our Azure
+label overclaimed; this release fixes the label everywhere it appears.
+
+- **Azure voices are now labeled `paid_tier_only`** (was
+  `allowed_with_disclosure`). Microsoft's Product Terms grant commercial
+  use of prebuilt neural voice output to paid-tier (S0) customers only;
+  F0 free-tier output carries no express commercial-use permission. The
+  `X-FreeElevenLabs-Commercial-Rights` header, voice catalog, README,
+  FAQ, and commercial-rights doc now state this plainly, with the terms
+  quoted. Generate final commercial audio on S0, or pin Google/local.
+- Billing framing corrected: Google bills past its free allowance;
+  Azure F0 rejects requests past its allowance instead of billing (S0
+  bills per character). The quota hard stop is unchanged.
+- Google's `allowed` label now cites its basis (customer IP in Customer
+  Data including derived output; no free-vs-paid distinction).
+- Regression test 002 pins the Azure label and header value.
+- The `allowed_with_disclosure` enum value is removed (Azure was its
+  only user). No quota, routing, or audio changes.
+
 ## 0.2.1 — 2026-12-08
 
 Bug-fix release.

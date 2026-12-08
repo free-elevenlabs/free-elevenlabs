@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "free-elevenlabs"
-version = "0.2.1"
+version = "0.2.2"
 description = "Free text-to-speech router: one OpenAI-compatible speech API over Google + Azure free tiers and unlimited local voices (Kokoro, Piper, Edge-TTS)."
 readme = "README.md"
 license = { text = "Apache-2.0" }

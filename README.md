@@ -241,10 +241,18 @@ Kokoro-82M (Apache-2.0) and Piper voices download once, then synthesize offline 
 - [Commercial rights table](docs/commercial-rights.md) — what you may ship, per provider
 - [FAQ](docs/faq.md)
 
+## 🎙️ Need the other direction? free-whisper
+
+**[free-whisper](https://github.com/free-elevenlabs/free-whisper)** is the
+speech-to-text companion: 480 free transcription hours a month across
+Groq's two Whisper models, ~900 one-time signup-credit hours (Deepgram +
+AssemblyAI), and unlimited local Whisper — same OpenAI-compatible API,
+same hard-stop quota ledger. Voice, both directions, $0.
+
 ## 🗺️ Roadmap
 
 - [ ] Streaming synthesis (chunked audio as it renders)
-- [ ] Transcription companion (Whisper/Groq free tiers — voice, both directions)
+- [x] Transcription companion — shipped as [free-whisper](https://github.com/free-elevenlabs/free-whisper)
 - [ ] More providers (IBM Watson Lite, Cartesia free tier, Gemini TTS)
 - [ ] SSML passthrough (opt-in, sanitized)
 - [ ] Voice-blend recipes for local models

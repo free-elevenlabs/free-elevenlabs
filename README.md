@@ -15,6 +15,7 @@ plus **unlimited local voices** (Kokoro, Piper, Edge-TTS) that need no keys at a
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org)
 [![OpenAI-compatible](https://img.shields.io/badge/API-OpenAI--compatible-10a37f.svg)](#openai-compatible-drop-in)
 [![MCP](https://img.shields.io/badge/MCP-server-8b5cf6.svg)](#mcp-server-for-agents)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-free-elevenlabs-free-elevenlabs-131175cc/badge.svg)](https://www.tensorblock.co/mcp/servers/github-free-elevenlabs-free-elevenlabs-131175cc)
 
 *Independent open-source project. Not affiliated with or endorsed by ElevenLabs.*
 
